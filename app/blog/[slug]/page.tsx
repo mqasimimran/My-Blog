@@ -1,3 +1,4 @@
+import StudioCollection from '@/app/components/StudioCollection'
 import { sanitizeRichHtml } from '@/lib/sanitizeRichHtml'
 import SiteImage from '@/components/SiteImage'
 import { supabase } from '@/lib/supabase'
@@ -236,7 +237,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         )}
 
         <div className="mx-auto max-w-3xl">
-          <BlogComments slug={slug} />
+          <div className="my-12"><StudioCollection compact target={`/blog/${slug}`}/></div>
+        <BlogComments slug={slug} />
         </div>
       </div>
     </article>

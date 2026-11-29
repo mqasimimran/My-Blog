@@ -5,6 +5,10 @@ import { supabase } from '@/lib/supabase'
 import { optimizeImage } from '@/lib/imageOptimize'
 
 const uploadedUrls = new Map<string, string>()
+async function registerMedia(url: string, title: string) {
+  // Registration is metadata only. A missing migration must not discard a successful upload.
+  try { const res = await fetch('/api/admin/media-library', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url,title:title.slice(0,200)})}); if (!res.ok) console.warn('Uploaded file could not be indexed in the media library.') } catch { console.warn('Media library indexing unavailable.') }
+}
 
 // Drop-in replacement for `supabase.storage` in admin pages.
 //
@@ -39,12 +43,14 @@ export const adminStorage = {
             if (!result.ok) throw new Error('R2 upload failed. Check the bucket CORS policy and try again.')
             uploadedUrls.set(`${bucket}/${path}`, json.publicUrl)
             uploadedUrls.set(`${bucket}/${json.path}`, json.publicUrl)
+            await registerMedia(json.publicUrl, original instanceof File ? original.name : path)
             return { data: { path: json.path, fullPath: json.path }, error: null }
           }
 
           const { data, error } = await supabase.storage
             .from(bucket)
             .uploadToSignedUrl(json.path, json.token, file)
+          if (!error && data) await registerMedia(supabase.storage.from(bucket).getPublicUrl(data.path).data.publicUrl, original instanceof File ? original.name : path)
           return { data, error }
         } catch (cause) {
           const err = asError(cause)

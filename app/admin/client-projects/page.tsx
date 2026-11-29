@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react'
 import AdminNav from '@/app/admin/AdminNav'
 import { adminApi } from '@/lib/adminApi'
-import { adminStorage } from '@/lib/adminStorage'
+import { uploadPrivateMedia } from '@/lib/privateMedia'
 import { siteConfig } from '@/site.config'
 
 type Milestone = { title: string; due: string; done: boolean }
 type Update = { date: string; text: string }
-type FileLink = { label: string; url: string }
-type CP = { id?: string; title: string; client_name: string; client_email: string | null; status: 'planning' | 'in_progress' | 'review' | 'done'; progress: number; summary: string | null; needs_from_client: string | null; milestones: Milestone[]; updates: Update[]; files: FileLink[]; public_token?: string }
+type FileLink = { label: string; url: string; path?: string; category?: string }
+type CP = { revoked?: boolean; id?: string; title: string; client_name: string; client_email: string | null; status: 'planning' | 'in_progress' | 'review' | 'done'; progress: number; summary: string | null; needs_from_client: string | null; milestones: Milestone[]; updates: Update[]; files: FileLink[]; public_token?: string }
 const STATUS: Record<CP['status'], string> = { planning: 'Planning', in_progress: 'In progress', review: 'In review', done: 'Done' }
 const field = 'w-full border border-ink-300 bg-paper-raised px-3 py-2.5 text-sm text-ink-900 outline-none focus:border-accent-600'
 const label = 'mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-ink-500'
@@ -31,16 +31,16 @@ export default function ClientProjectsPage() {
     if (!d || !d.title.trim() || !d.client_name.trim()) return setMsg('Add a title and the client\u2019s name.')
     const updates = newUpdate.trim() ? [{ date: new Date().toISOString().slice(0, 10), text: newUpdate.trim() }, ...d.updates] : d.updates
     const row = { title: d.title.trim(), client_name: d.client_name.trim(), client_email: d.client_email?.trim() || null, status: d.status, progress: Math.min(100, Math.max(0, Number(d.progress) || 0)),
-      summary: d.summary?.trim() || null, needs_from_client: d.needs_from_client?.trim() || null, milestones: d.milestones.filter((m) => m.title.trim()), updates, files: d.files.filter((f) => f.url) }
+      summary: d.summary?.trim() || null, needs_from_client: d.needs_from_client?.trim() || null, milestones: d.milestones.filter((m) => m.title.trim()), updates, files: d.files.filter((f) => f.url || f.path) }
     try { if (d.id) await adminApi.update('client_projects', d.id, row); else await adminApi.insert('client_projects', row); setD(null); setNewUpdate(''); setMsg('Saved.'); load() } catch { setMsg('Could not save.') }
   }
   async function upload(file: File) {
     if (!d) return
     setUploading(true)
-    const name = `client-files/${Math.random().toString(36).slice(2)}-${file.name.replace(/[^a-z0-9.]+/gi, '-').toLowerCase()}`
-    const { error } = await adminStorage.from('blog-images').upload(name, file, { optimize: false })
-    if (error) setMsg('Upload failed: ' + error.message)
-    else setD({ ...d, files: [...d.files, { label: file.name, url: adminStorage.from('blog-images').getPublicUrl(name).data.publicUrl }] })
+    try {
+      const path = await uploadPrivateMedia(file)
+      setD({ ...d, files: [...d.files, { label: file.name, url: '', path, category: 'Final files' }] })
+    } catch (error) { setMsg(error instanceof Error ? error.message : 'Upload failed.') }
     setUploading(false)
   }
   const link = (p: CP) => `${siteConfig.url}/client/${p.public_token}`
@@ -48,7 +48,7 @@ export default function ClientProjectsPage() {
   return (
     <div className="flex min-h-screen">
       <AdminNav />
-      <main className="flex-1 px-6 py-10 md:px-12">
+      <main className="min-w-0 flex-1 px-6 py-10 md:px-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div><h1 className="text-4xl text-ink-900">Client Projects</h1><p className="mt-2 text-sm text-ink-500">A private page for each client: progress, milestones, updates, files and their invoices.</p></div>
           {!d && <button onClick={() => { setMsg(''); setD(blank()) }} className="bg-ink-900 px-6 py-3 text-xs font-medium uppercase tracking-[0.08em] text-paper hover:bg-accent-600">+ New project</button>}
@@ -83,17 +83,18 @@ export default function ClientProjectsPage() {
             </div>
             <div>
               <p className={label}>Files</p>
-              <p className="mb-3 text-sm text-ink-500">Use Add a link for Google Drive files or folders. For confidential work, keep Drive access restricted to the client’s Google account. Uploaded files use public media storage.</p>
+              <p className="mb-3 text-sm text-ink-500">Use Add a link for Google Drive files or folders. For confidential work, keep Drive access restricted to the client’s Google account. New uploads use private storage. Existing public links remain public; replace confidential legacy uploads.</p>
               <ul className="space-y-2">{d.files.map((f, i) => (
-                <li key={i} className="flex items-center gap-2"><input aria-label={`File ${i + 1} name`} value={f.label} onChange={(e) => setD({ ...d, files: d.files.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)) })} className={`${field} flex-1`} />
-                  <input aria-label={`File ${i + 1} link`} value={f.url} onChange={(e) => setD({ ...d, files: d.files.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)) })} className={`${field} flex-1 font-mono text-xs`} />
+                <li key={i} className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]"><input aria-label={`File ${i + 1} name`} value={f.label} onChange={(e) => setD({ ...d, files: d.files.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)) })} className={`${field} flex-1`} />
+                  <input disabled={!!f.path} aria-label={`File ${i + 1} link`} placeholder={f.path ? 'Private uploaded file' : 'https://…'} value={f.url} onChange={(e) => setD({ ...d, files: d.files.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)) })} className={`${field} flex-1 font-mono text-xs`} />
+                  <select aria-label={`File ${i + 1} category`} value={f.category || 'Final files'} onChange={e => setD({...d, files:d.files.map((x,k) => k===i ? {...x,category:e.target.value}:x)})} className={field}>{['Final files','Brand guidelines','Invoices','Useful links'].map(c => <option key={c}>{c}</option>)}</select>
                   <button type="button" aria-label={`Remove file ${i + 1}`} onClick={() => setD({ ...d, files: d.files.filter((_, k) => k !== i) })} className="text-ink-500 hover:text-error">✕</button></li>))}</ul>
               <div className="mt-2 flex gap-4 text-xs font-medium uppercase tracking-[0.08em]">
                 <label className="cursor-pointer text-ink-900">{uploading ? 'Uploading...' : '+ Upload file'}<input type="file" className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; if (file) upload(file); e.target.value = '' }} /></label>
                 <button type="button" onClick={() => setD({ ...d, files: [...d.files, { label: '', url: '' }] })} className="text-ink-900">+ Add a link</button>
               </div>
             </div>
-            <div className="flex gap-4"><button onClick={save} className="bg-ink-900 px-6 py-3 text-xs font-medium uppercase tracking-[0.08em] text-paper hover:bg-accent-600">Save project</button><button onClick={() => { setD(null); setNewUpdate('') }} className="px-4 py-3 text-xs uppercase tracking-[0.08em] text-ink-500">Cancel</button></div>
+            <div className="flex gap-4"><button onClick={save} disabled={uploading} className="bg-ink-900 px-6 py-3 text-xs font-medium uppercase tracking-[0.08em] text-paper hover:bg-accent-600">Save project</button><button onClick={() => { setD(null); setNewUpdate('') }} className="px-4 py-3 text-xs uppercase tracking-[0.08em] text-ink-500">Cancel</button></div>
           </section>
         )}
         <div className="mt-10 overflow-x-auto border border-ink-100 bg-paper-raised">
@@ -105,6 +106,7 @@ export default function ClientProjectsPage() {
                   <button onClick={() => { setMsg(''); setD({ ...p }) }} className="ml-3 text-ink-700">Edit</button>
                   <button onClick={() => { navigator.clipboard.writeText(link(p)); setMsg(`Link for ${p.client_name} copied.`) }} className="ml-3 text-ink-700">Copy link</button>
                   <a href={`/client/${p.public_token}`} target="_blank" rel="noopener noreferrer" className="ml-3 text-ink-700">View</a>
+                  <button onClick={async () => { try { await adminApi.update('client_projects',p.id!,{revoked:!p.revoked}); await load() } catch { setMsg('Could not update access.') } }} className="ml-3 text-ink-700">{p.revoked ? 'Restore room' : 'Revoke room'}</button>
                   <button onClick={async () => { if (confirm(`Delete ${p.title}?`)) { await adminApi.remove('client_projects', p.id!); load() } }} className="ml-3 text-ink-500 hover:text-error">Delete</button>
                 </td></tr>))}</tbody>
           </table>

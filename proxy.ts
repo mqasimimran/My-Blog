@@ -27,7 +27,10 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(login)
     }
   }
-  if (SKIP.test(pathname)) return NextResponse.next()
+  if (SKIP.test(pathname)) {
+    const headers = new Headers(request.headers); headers.set('x-pathname', pathname); headers.set('x-locale', 'en')
+    return NextResponse.next({ request: { headers } })
+  }
   if (request.cookies.get('lang')?.value === 'ur' && request.method === 'GET') {
     const url = request.nextUrl.clone(); url.pathname = pathname === '/' ? '/ur' : `/ur${pathname}`; url.search = search
     return NextResponse.redirect(url, 307)

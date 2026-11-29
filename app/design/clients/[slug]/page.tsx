@@ -1,3 +1,5 @@
+import ProjectTimeline from '@/app/components/ProjectTimeline'
+import StudioCollection from '@/app/components/StudioCollection'
 import ClientLinks from '@/app/components/ClientLinks'
 import DesignTestimonials from '@/app/components/DesignTestimonials'
 import { getDesignClient } from '@/lib/designCaseStudy'
@@ -77,6 +79,7 @@ export default async function ClientPage({ params }: { params: Promise<{ slug: s
         {column:'design_id', ids:designs.map(design => design.id)},
       ]} legacy={{quote:c.testimonial_quote, author:c.testimonial_author}} />
       <h2 className="type-h2 mt-20 text-ink-900">The work</h2>
+<div className="my-12"><ProjectTimeline table="client_logos" id={c.id}/><StudioCollection compact target={`/design/clients/${c.slug || c.id}`}/></div>
       <ClientGallery designs={designs} />
     </main>
   )

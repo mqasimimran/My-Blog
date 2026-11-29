@@ -14,6 +14,7 @@ export default function FeedbackCanvas({ imageUrl, comments, canAdd, onAdd, onRe
   const box = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<{ x: number; y: number } | null>(null)
   const [text, setText] = useState('')
+  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [active, setActive] = useState<string | null>(null)
   const place = (e: React.MouseEvent) => {
@@ -23,7 +24,8 @@ export default function FeedbackCanvas({ imageUrl, comments, canAdd, onAdd, onRe
   }
   const send = async (e: React.FormEvent) => {
     e.preventDefault(); if (!draft || !text.trim()) return
-    setBusy(true); if (await onAdd(draft.x, draft.y, text.trim())) { setDraft(null); setText('') } setBusy(false)
+    setBusy(true); setError('')
+    try { if (await onAdd(draft.x, draft.y, text.trim())) { setDraft(null); setText('') } } catch { setError('Could not save your comment. Please try again.') } finally { setBusy(false) }
   }
   return (
     <div className="grid gap-8 lg:grid-cols-12">
@@ -38,7 +40,7 @@ export default function FeedbackCanvas({ imageUrl, comments, canAdd, onAdd, onRe
             <form onClick={(e) => e.stopPropagation()} onSubmit={send} style={{ left: `${Math.min(draft.x, 70)}%`, top: `${draft.y}%` }} className="absolute z-10 mt-4 w-64 border border-ink-900 bg-paper p-3 shadow-lg">
               <label htmlFor="fb-text" className="text-xs font-medium text-ink-900">Comment on this spot</label>
               <textarea id="fb-text" autoFocus rows={3} value={text} onChange={(e) => setText(e.target.value)} className="mt-1 w-full border border-ink-300 p-2 text-sm outline-none focus:border-accent-600" />
-              <div className="mt-2 flex gap-2"><button type="submit" disabled={busy || !text.trim()} className="bg-ink-900 px-3 py-1.5 text-xs font-medium text-paper disabled:opacity-50">{busy ? 'Saving...' : 'Add comment'}</button><button type="button" onClick={() => setDraft(null)} className="px-2 text-xs text-ink-500">Cancel</button></div>
+              {error && <p role="alert" className="text-sm text-error">{error}</p>}<div className="mt-2 flex gap-2"><button type="submit" disabled={busy || !text.trim()} className="bg-ink-900 px-3 py-1.5 text-xs font-medium text-paper disabled:opacity-50">{busy ? 'Saving...' : 'Add comment'}</button><button type="button" onClick={() => setDraft(null)} className="px-2 text-xs text-ink-500">Cancel</button></div>
             </form>
           )}
         </div>

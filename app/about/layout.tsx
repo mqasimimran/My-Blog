@@ -1,3 +1,4 @@
+import VisiblePage from '@/app/components/VisiblePage'
 import type { Metadata } from 'next'
 
 import { siteConfig } from '@/site.config'
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 }
 
 export default function AboutLayout({ children }: { children: React.ReactNode }) {
-  return children
+  return <VisiblePage path="/about">{children}</VisiblePage>
 }

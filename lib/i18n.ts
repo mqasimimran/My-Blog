@@ -9,6 +9,7 @@ export const isRtl = (l: Locale) => l === 'ur'
 
 const en = {
   'nav.home': 'Home', 'nav.work': 'Work', 'nav.projects': 'Projects', 'nav.design': 'Design', 'nav.blog': 'Blog',
+  'nav.videoEditing': 'Video editing', 'nav.experiments': 'Experiments', 'nav.desk': 'Digital desk',
   'nav.shop': 'Shop', 'nav.services': 'Services', 'nav.about': 'About', 'nav.journey': 'My Journey', 'nav.resume': 'Resume',
   'nav.techStack': 'Tech Stack', 'nav.contact': 'Contact',
   'nav.projects.desc': 'Software, AI and games', 'nav.design.desc': 'Graphic and UI design', 'nav.wallpapers': 'Wallpapers', 'nav.wallpapers.desc': 'Free and premium wallpapers', 'nav.courses': 'Courses', 'nav.courses.desc': 'Free short courses',
@@ -41,6 +42,7 @@ export type Key = keyof typeof en
 
 const ur: Record<Key, string> = {
   'nav.home': '\u06c1\u0648\u0645', 'nav.work': '\u06a9\u0627\u0645', 'nav.projects': '\u067e\u0631\u0627\u062c\u06cc\u06a9\u0679\u0633', 'nav.design': '\u0688\u06cc\u0632\u0627\u0626\u0646', 'nav.blog': '\u0628\u0644\u0627\u06af',
+  'nav.videoEditing': 'Video editing', 'nav.experiments': 'Experiments', 'nav.desk': 'Digital desk',
   'nav.shop': '\u0634\u0627\u067e', 'nav.services': '\u062e\u062f\u0645\u0627\u062a', 'nav.about': '\u062a\u0639\u0627\u0631\u0641', 'nav.journey': '\u0645\u06cc\u0631\u0627 \u0633\u0641\u0631', 'nav.resume': '\u0631\u06cc\u0632\u06cc\u0648\u0645\u06d2',
   'nav.techStack': '\u0679\u06cc\u06a9 \u0627\u0633\u0679\u06cc\u06a9', 'nav.contact': '\u0631\u0627\u0628\u0637\u06c1',
   'nav.projects.desc': '\u0633\u0627\u0641\u0679 \u0648\u06cc\u0626\u0631\u060c \u0627\u06d2 \u0622\u0626\u06cc \u0627\u0648\u0631 \u06af\u06cc\u0645\u0632', 'nav.design.desc': '\u06af\u0631\u0627\u0641\u06a9 \u0627\u0648\u0631 \u06cc\u0648 \u0622\u0626\u06cc \u0688\u06cc\u0632\u0627\u0626\u0646', 'nav.wallpapers': '\u0648\u0627\u0644 \u067e\u06cc\u067e\u0631\u0632', 'nav.wallpapers.desc': '\u0645\u0641\u062a \u0627\u0648\u0631 \u067e\u0631\u06cc\u0645\u06cc\u0645 \u0648\u0627\u0644 \u067e\u06cc\u067e\u0631\u0632', 'nav.courses': '\u06a9\u0648\u0631\u0633\u0632', 'nav.courses.desc': '\u0645\u0641\u062a \u0645\u062e\u062a\u0635\u0631 \u06a9\u0648\u0631\u0633\u0632',

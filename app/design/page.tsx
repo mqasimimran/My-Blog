@@ -1,5 +1,6 @@
 'use client'
 
+import StudioCollection from '@/app/components/StudioCollection'
 import { DESIGN_NEEDS } from '@/lib/designNeeds'
 import SaveDesign, { BriefLink } from '@/app/components/SaveDesign'
 import { mediaCover, youtubeClip } from '@/lib/portfolioVideo'
@@ -97,6 +98,7 @@ function DesignGalleryInner() {
     if (!selectedItem) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelection({ link: linkedId, item: null })
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return
       if (selectedItem.images.length < 2) return
       if (e.key === 'ArrowRight') setCurrentImageIndex((i) => (i === selectedItem.images.length - 1 ? 0 : i + 1))
       if (e.key === 'ArrowLeft') setCurrentImageIndex((i) => (i === 0 ? selectedItem.images.length - 1 : i - 1))
@@ -166,14 +168,14 @@ function DesignGalleryInner() {
           role="dialog"
           aria-modal="true"
           aria-label={selectedItem.title}
-          className="fixed inset-0 z-overlay flex items-center justify-center bg-zinc-950/95 p-4 backdrop-blur-sm sm:p-8"
+          className="fixed inset-0 z-overlay flex items-start justify-center overflow-y-auto bg-zinc-950/95 p-4 backdrop-blur-sm sm:p-8"
           onClick={() => setSelectedItem(null)}
         >
-          <div className="relative flex w-full max-w-5xl flex-col items-center" onClick={(e) => e.stopPropagation()}>
+          <div className="relative my-auto flex w-full max-w-5xl flex-col items-center pb-8 pt-12" onClick={(e) => e.stopPropagation()}>
             <button
               autoFocus
               aria-label={tx("Close")}
-              className="absolute -top-12 right-0 z-10 grid h-10 w-10 place-items-center text-white transition-colors duration-200 hover:text-accent-600"
+              className="absolute top-0 right-0 z-10 grid h-10 w-10 place-items-center text-white transition-colors duration-200 hover:text-accent-600"
               onClick={() => setSelectedItem(null)}
             >
               <X size={24} aria-hidden />
@@ -207,6 +209,7 @@ function DesignGalleryInner() {
 
             <div className="mt-6 w-full text-center">
               <h3 className="text-lg font-medium tracking-tight text-white">{selectedItem.title}</h3>
+              <StudioCollection compact surface target={`/design?item=${selectedItem.id}`}/>
               <p className="mt-1 font-mono text-xs text-white/60">
                 {selectedItem.category}
                 {selectedItem.images.length > 1 && <span className="ml-4">{currentImageIndex + 1} / {selectedItem.images.length}</span>}

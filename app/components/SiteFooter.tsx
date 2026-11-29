@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { getPresentation } from '@/lib/sitePresentationServer'
+import { pageVisible } from '@/lib/sitePresentation'
 import { GithubLogo, InstagramLogo, LinkedinLogo, YoutubeLogo } from '@phosphor-icons/react/dist/ssr'
 import { ButtonLink } from '@/app/components/ui/Button'
 import { siteConfig } from '@/site.config'
@@ -25,6 +27,7 @@ const SOCIAL = [
 // Follows the page theme (light or dark) like every other section. It does not
 // invert into a black block on a light page.
 export default async function SiteFooter() {
+  const { hidden_pages } = await getPresentation()
   const { tx } = await getT()
   const t = await getT()
   return (
@@ -43,7 +46,7 @@ export default async function SiteFooter() {
         <nav aria-label={tx("Footer")} className="md:col-span-3">
           <p className="mb-5 text-sm font-medium text-ink-500">{t('footer.explore')}</p>
           <ul className="space-y-3 text-sm">
-            {EXPLORE.map((l) => (
+            {EXPLORE.filter(l => pageVisible(l.href, hidden_pages)).map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="text-ink-900 transition-colors duration-200 hover:text-accent-600">
                   {t(l.label)}
@@ -79,7 +82,7 @@ export default async function SiteFooter() {
             &copy; {new Date().getFullYear()} {siteConfig.name}. {t('footer.rights')}
           </p>
           <div className="flex items-center gap-6">
-            <a href="/feed.xml" className="transition-colors duration-200 hover:text-accent-600">{t('footer.rss')}</a>
+            <Link href="/rss" className="transition-colors duration-200 hover:text-accent-600">{t('footer.rss')}</Link>
             <Link href="/privacy" className="transition-colors duration-200 hover:text-accent-600">
               {t('footer.privacy')}
             </Link>

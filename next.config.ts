@@ -2,6 +2,10 @@ import type { NextConfig } from 'next';
 import createMDX from '@next/mdx';
 
 const nextConfig: NextConfig = {
+  env: {
+    // Public media origin only; never expose R2 credentials to the browser.
+    NEXT_PUBLIC_MEDIA_ORIGIN: process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL).origin : '',
+  },
   pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
   images: {
     qualities: [40, 75, 80, 85],
@@ -52,6 +56,7 @@ const nextConfig: NextConfig = {
       { source: '/admin/:path*', headers: noCache },
       { source: '/api/admin/:path*', headers: noCache },
       { source: '/api/auth/:path*', headers: noCache },
+      ...['/client/:path*','/feedback/:path*','/api/client/:path*','/api/feedback/:path*'].map(source => ({ source, headers: [...noCache, { key: 'Referrer-Policy', value: 'no-referrer' }] })),
       // Self-hosted game builds (public/games/...) may be shown in a frame, but only by this site:
       // the project page embeds them. Everything else keeps "never in a frame". Later rules win.
       {

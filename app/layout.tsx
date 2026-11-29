@@ -1,4 +1,6 @@
 import './globals.css'
+import PageVisibility from '@/app/components/PageVisibility'
+import { getPresentation } from '@/lib/sitePresentationServer'
 import Script from 'next/script'
 import { GeistSans } from 'geist/font/sans'
 import localFont from 'next/font/local'
@@ -88,6 +90,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale()
+  const privatePage = /^\/(client|feedback|admin)(\/|$)/.test(await getPathname())
+  const presentation = await getPresentation()
   return (
     <html data-scroll-behavior="smooth" lang={locale} dir={locale === 'ur' ? 'rtl' : 'ltr'} className={`${GeistSans.variable} ${GeistMono.variable} ${anton.variable}`} suppressHydrationWarning>
       <head>
@@ -115,14 +119,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* Privacy-friendly analytics (Plausible or Umami) — only loads if
             you've set the relevant env var. Neither requires a cookie
             banner, unlike Google Analytics. See handoff notes for setup. */}
-        {process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN && (
+        {!privatePage && process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN && (
           <Script
             strategy="afterInteractive"
             data-domain={process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN}
             src="https://plausible.io/js/script.js"
           />
         )}
-        {process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID && (
+        {!privatePage && process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID && (
           <Script
             strategy="afterInteractive"
             src={process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL || 'https://cloud.umami.is/script.js'}
@@ -139,18 +143,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           }}
         />
 
-        {/* Google AdSense Verification Script */}
-        <Script
+        {/* Keep private room URLs out of third-party ad requests. */}
+        {!privatePage && <Script
           strategy="afterInteractive"
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7791595581454811"
           crossOrigin="anonymous"
-        />
+        />}
       </head>
       <body
         className="bg-paper text-ink-900 font-sans antialiased"
         suppressHydrationWarning
       >
-        <LocaleProvider locale={locale}>
+        <LocaleProvider locale={locale}><PageVisibility settings={presentation}>
         
         {/* The login session provider lives in app/admin/layout.tsx: only the admin area uses it, so
             public pages never ask the server who is logged in. */}
@@ -178,14 +182,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <PublicOnly><div aria-hidden className="frame-rails z-rails" /></PublicOnly>
         </>
 
-        <Analytics />
+        {!privatePage && <Analytics />}
         <ConsoleEasterEgg />
         <CommandPalette />
         <PublicOnly><AssistantWidget /></PublicOnly>
         <RegisterServiceWorker />
-        <ErrorReporter />
+        {!privatePage && <ErrorReporter />}
         
-        </LocaleProvider>
+        </PageVisibility></LocaleProvider>
       </body>
     </html>
   )

@@ -145,10 +145,10 @@ export default function AdminServicesPage() {
                     >
                       {service.active ? 'Hide' : 'Show'}
                     </button>
-                    <Link href={`/admin/services/${service.id}/packages`} className="text-xs font-bold tracking-widest text-ink-500 hover:text-accent-600 uppercase">
+                    <Link href={`/admin/services/edit/${service.id}/packages`} className="text-xs font-bold tracking-widest text-ink-500 hover:text-accent-600 uppercase">
                       Packages
                     </Link>
-                    <Link href={`/admin/services/edit/${service.id}/packages`} className="text-xs font-bold tracking-widest text-ink-500 hover:text-accent-600 uppercase">
+                    <Link href={`/admin/services/edit/${service.id}`} className="text-xs font-bold tracking-widest text-ink-500 hover:text-accent-600 uppercase">
                       Edit
                     </Link>
                     <form onSubmit={async (e) => {

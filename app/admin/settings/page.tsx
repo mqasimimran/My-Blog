@@ -23,6 +23,7 @@ export default function AdminSettingsPage() {
   const { data: session, status } = useSession()
   const [availableForWork, setAvailableForWork] = useState(true)
   const [availabilityMessage, setAvailabilityMessage] = useState('')
+  const [replyTime,setReplyTime] = useState('')
   const [nowText, setNowText] = useState('')
   const [accentColor, setAccentColor] = useState('')
   const previewAccent = (value: string) => {
@@ -52,6 +53,7 @@ export default function AdminSettingsPage() {
       else if (data) {
         setAvailableForWork(data.available_for_work)
         setAvailabilityMessage(data.availability_message || '')
+        setReplyTime(data.reply_time || '')
         setNowText(data.now_text || '')
         setAccentColor(data.accent_color || '')
         setJazzcashNumber(data.jazzcash_number || '')
@@ -76,6 +78,7 @@ export default function AdminSettingsPage() {
     try { await adminApi.update('site_settings', 1, {
       available_for_work: availableForWork,
       availability_message: availabilityMessage,
+      reply_time: replyTime,
       now_text: nowText,
       accent_color: HEX.test(accentColor) ? accentColor : null,
       jazzcash_number: jazzcashNumber,
@@ -159,6 +162,7 @@ export default function AdminSettingsPage() {
           <div className="space-y-8">
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-ink-900 mb-3">Availability Badge</p>
+              <label className="mb-4 block text-sm">Expected reply time<input value={replyTime} onChange={e=>setReplyTime(e.target.value)} placeholder="e.g. Usually replies within 2 working days" className="mt-2 block w-full border border-ink-100 p-3" /></label>
               <div className="flex items-center gap-3 mb-4">
                 <input type="checkbox" id="available" checked={availableForWork} onChange={(e) => setAvailableForWork(e.target.checked)} className="w-4 h-4 accent-gray-900" />
                 <label htmlFor="available" className="text-sm text-ink-700">Show &quot;Available for work&quot; badge on the homepage and Services</label>

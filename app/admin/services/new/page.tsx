@@ -1,5 +1,6 @@
 'use client'
 
+import {serviceStarters,serviceFaq} from '@/lib/serviceStarter'
 import { asError } from '@/lib/asError'
 import { useState } from 'react'
 import { useSession, signOut } from 'next-auth/react'
@@ -116,6 +117,7 @@ export default function NewServicePage() {
           <p className="text-xs text-ink-300 mb-8">After saving, you&apos;ll add Basic/Standard/Premium packages on the next screen.</p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="rounded-lg border border-ink-100 p-4"><p className="mb-3 text-sm">Start with a service outline. Review scope before saving.</p><div className="flex flex-wrap gap-3">{serviceStarters.map(starter=><button type="button" key={starter.name} className="border border-ink-100 px-3 py-2 text-sm" onClick={()=>{if(name && !confirm('Replace this unsaved service outline?'))return;handleNameChange(starter.name);setTagline(starter.tagline);setDescription(starter.description);setIncludes(starter.includes);setStartingPrice('Request a quote');setDetails({...details,deliverables:starter.includes,faq:serviceFaq})}}>{starter.name}</button>)}</div></div>
             <div className="grid grid-cols-[1fr_auto] gap-4">
               <div>
                 <label className="block text-[10px] font-bold tracking-widest uppercase text-ink-500 mb-2">Service Name</label>

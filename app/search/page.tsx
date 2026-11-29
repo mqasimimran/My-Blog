@@ -1,5 +1,6 @@
 'use client'
 
+import { usePageVisible } from '@/app/components/PageVisibility'
 import { useState, useEffect, Suspense, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -18,6 +19,7 @@ type Result = {
 }
 
 function SearchResults() {
+  const visible = usePageVisible()
   const { tx } = useLocale()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -62,7 +64,7 @@ function SearchResults() {
 
   const q = query.trim().toLowerCase()
   const matched = q
-    ? results.filter((r) => r.title.toLowerCase().includes(q) || r.description?.toLowerCase().includes(q))
+    ? results.filter((r) => visible(r.url) && (r.title.toLowerCase().includes(q) || r.description?.toLowerCase().includes(q)))
     : []
 
   const filtered = activeType === 'All' ? matched : matched.filter((r) => r.type === activeType)
@@ -155,6 +157,7 @@ function SearchResults() {
 }
 
 export default function SearchPage() {
+  const visible = usePageVisible()
   const { tx } = useLocale()
   return (
     <Suspense fallback={

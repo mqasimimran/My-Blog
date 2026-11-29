@@ -1,3 +1,5 @@
+import { safeLink } from '@/lib/portfolioStudio'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { CheckCircle, Circle, DownloadSimple, WarningCircle } from '@phosphor-icons/react/dist/ssr'
@@ -16,7 +18,8 @@ export default async function ClientProjectPage({ params }: { params: Promise<{ 
   const { token } = await params
   if (!/^[a-f0-9]{16,64}$/.test(token)) notFound()
   const { data: p } = await supabaseAdmin.from('client_projects').select('*').eq('public_token', token).maybeSingle()
-  if (!p) notFound()
+  if (!p || p.revoked) notFound()
+  const { data: reviews } = await supabaseAdmin.from('feedback_boards').select('id,title,version_label,status,public_token').eq('client_project_id',p.id).eq('revoked',false).order('created_at',{ascending:false})
   const invoices = p.client_email
     ? (((await supabaseAdmin.from('invoices').select('*').ilike('client_email', String(p.client_email).replace(/[\\%_]/g, (c) => `\\${c}`)).in('status', ['sent', 'paid']).order('issue_date', { ascending: false })).data || []) as Invoice[])
     : []
@@ -48,11 +51,12 @@ export default async function ClientProjectPage({ params }: { params: Promise<{ 
             <ol className="mt-4 space-y-5 border-s border-ink-100 ps-5">{(p.updates as { date: string; text: string }[]).map((u, i) => <li key={i}><p className="text-xs text-ink-500">{formatDate(u.date)}</p><p className="mt-1 whitespace-pre-line text-ink-900">{u.text}</p></li>)}</ol>
           </section>
         )}
-        {(p.files || []).length > 0 && (
-          <section className="mt-12"><h2 className="type-meta">Files</h2>
-            <ul className="mt-4 space-y-2">{(p.files as { label: string; url: string }[]).map((f, i) => <li key={i}><a href={f.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 border border-ink-100 px-4 py-2.5 text-sm text-ink-900 hover:border-ink-900"><DownloadSimple size={16} aria-hidden /> {f.label || 'File'}</a></li>)}</ul>
-          </section>
-        )}
+        {!!reviews?.length && <section className="mt-12"><h2 className="type-meta">Review room</h2><p className="mt-2 text-sm text-ink-500">Open a draft to leave comments or approve that version.</p><ul className="mt-4 divide-y divide-ink-100">{reviews.map(r => <li key={r.id} className="py-4"><Link href={`/feedback/${r.public_token}`} className="text-lg underline">{r.title} · {r.version_label}</Link><span className="ml-3 text-sm">{r.status === 'approved' ? 'Approved' : 'Awaiting review'}</span></li>)}</ul></section>}
+        {(p.files || []).length > 0 && <section className="mt-12"><h2 className="type-meta">Handover</h2>
+          {['Final files','Brand guidelines','Invoices','Useful links'].map(category => {
+            const files = (p.files as {label:string;url:string;path?:string;category?:string}[]).map((f,i)=>({...f,index:i})).filter(f => (f.category || 'Final files') === category && (f.path || safeLink(f.url)))
+            return files.length ? <div key={category} className="mt-6"><h3 className="font-medium">{category}</h3><ul className="mt-3 space-y-2">{files.map(f => <li key={f.index}><a href={f.path ? `/api/client/${token}/files/${f.index}` : f.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 border border-ink-100 px-4 py-2.5 text-sm hover:border-ink-900"><DownloadSimple size={16} aria-hidden />{f.label || 'File'}</a></li>)}</ul></div> : null
+          })}</section>}
         {invoices.length > 0 && (
           <section className="mt-12"><h2 className="type-meta">Invoices</h2>
             <ul className="mt-4 divide-y divide-ink-100 border-y border-ink-100">{invoices.map((inv) => (

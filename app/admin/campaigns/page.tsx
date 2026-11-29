@@ -1,7 +1,9 @@
 'use client'
+import TimelineEditor from '@/app/components/admin/TimelineEditor'
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import HomeFeatureControl from '@/app/components/admin/HomeFeatureControl'
 import AdminNav from '@/app/admin/AdminNav'
 import { adminApi } from '@/lib/adminApi'
 import type { Campaign } from '@/lib/designNeeds'
@@ -10,7 +12,7 @@ import { businessFestCaseStudy, caseStudyOutline } from '@/lib/caseStudyCopy'
 const empty = { id: '', client_id: '', title: '', summary: '', role: '', share_image_url: '', published: false }
 
 export default function CampaignsPage() {
-  const [clients, setClients] = useState<{id: string; name: string; slug: string | null}[]>([])
+  const [clients, setClients] = useState<{id: string; name: string; slug: string | null; show_on_design: boolean}[]>([])
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [form, setForm] = useState(empty)
   const [busy, setBusy] = useState(false)
@@ -49,12 +51,13 @@ export default function CampaignsPage() {
             return <article key={c.id} className="border border-ink-100 p-4">
               <h2 className="text-lg font-medium">{c.title}</h2>
               <p className="mt-1 text-sm text-ink-500">{client?.name} · {c.published ? 'Published' : 'Draft'}</p>
+              <div className="mt-3"><HomeFeatureControl kind="campaign" id={c.id} eligible={c.published && !!client?.show_on_design} initialCover={c.share_image_url || ''}/></div>
               <div className="mt-3 flex gap-4">
                 <button onClick={() => setForm({...c, role:c.role || '', share_image_url:c.share_image_url || ''})} className="underline">Edit</button>
                 {c.published && <Link className="underline" href={'/admin/testimonials?work='+encodeURIComponent('campaign:'+c.id)}>Request testimonials</Link>}
                 {c.published && client && <Link className="underline" href={`/design/clients/${client.slug || client.id}/campaigns/${c.id}`}>View case study</Link>}
               </div>
-            </article>
+            <TimelineEditor table="design_campaigns" id={c.id} /></article>
           })}
         </section>
         <form onSubmit={save} className="space-y-4 border border-ink-100 p-5">

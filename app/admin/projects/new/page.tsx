@@ -257,7 +257,7 @@ export default function NewProjectPage() {
               </div>
               <div>
                 <label className="block text-[10px] font-bold tracking-widest uppercase text-ink-500 mb-2">Playable build URL (optional)</label>
-                <input type="url" value={playUrl} onChange={(e) => setPlayUrl(e.target.value)} placeholder="e.g. an itch.io embed link or /games/my-game/index.html" className="w-full border-b border-ink-100 py-2 outline-none focus:border-ink-900 text-sm" />
+                <input type="url" value={playUrl} onChange={(e) => setPlayUrl(e.target.value)} placeholder="HTTPS demo/embed URL, itch.io embed, or /games/my-game/index.html" className="w-full border-b border-ink-100 py-2 outline-none focus:border-ink-900 text-sm" />
               </div>
             </div>
 

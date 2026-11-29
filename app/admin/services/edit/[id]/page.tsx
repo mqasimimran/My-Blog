@@ -1,6 +1,7 @@
 'use client'
 
 import SiteImage from '@/components/SiteImage'
+import {serviceFaq} from '@/lib/serviceStarter'
 import { asError } from '@/lib/asError'
 import { useState, useEffect, use } from 'react'
 import { useSession, signOut } from 'next-auth/react'
@@ -215,6 +216,7 @@ export default function EditServicePage({ params }: { params: Promise<{ id: stri
               </div>
               <div>
                 <label className="block text-[10px] font-bold tracking-widest uppercase text-ink-500 mb-2">FAQs (&quot;Q:&quot; then &quot;A:&quot;, blank line between)</label>
+                <button type="button" className="mb-3 block text-sm underline" onClick={()=>{if(!details.faq || confirm('Replace FAQ text in this editor?'))setDetails({...details,faq:serviceFaq})}}>Use pricing, revisions, timeline, payment and ownership FAQs</button>
                 <textarea rows={6} value={details.faq} onChange={(e) => setDetails({ ...details, faq: e.target.value })} placeholder={"Q: How many revisions are included?\nA: Two rounds, and more can be added.\n\nQ: Do I own the files?\nA: Yes, once paid in full."} className="w-full border border-ink-100 p-3 outline-none focus:border-ink-900 text-ink-700 text-sm" />
               </div>
             </div>

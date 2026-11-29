@@ -1,3 +1,5 @@
+import { getPresentation } from '@/lib/sitePresentationServer'
+import { pageVisible } from '@/lib/sitePresentation'
 import type { MetadataRoute } from 'next'
 import { createClient } from '@supabase/supabase-js'
 
@@ -11,6 +13,7 @@ const supabase = createClient(
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
+    ...['video-editing','experiments','desk'].map(path => ({url: `${SITE_URL}/${path}`, changeFrequency: 'weekly' as const, priority: 0.6})),
     { url: `${SITE_URL}/`, changeFrequency: 'weekly', priority: 1 },
     { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/projects`, changeFrequency: 'weekly', priority: 0.9 },
@@ -77,7 +80,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Every page in both languages; each entry names its twin so Google pairs them (hreflang).
   const all = [...staticRoutes, ...projectRoutes, ...articleRoutes, ...serviceRoutes, ...productRoutes, ...courseRoutes, ...clientRoutes, ...campaignRoutes]
   const urOf = (u: string) => { const p = u.slice(SITE_URL.length) || '/'; return `${SITE_URL}${p === '/' ? '/ur' : `/ur${p}`}` }
-  return all.flatMap((e) => {
+  const { hidden_pages } = await getPresentation()
+  return all.filter(e => pageVisible(new URL(e.url).pathname, hidden_pages)).flatMap((e) => {
     const languages = { en: e.url, ur: urOf(e.url) }
     return [{ ...e, alternates: { languages } }, { ...e, url: urOf(e.url), priority: (e.priority ?? 0.5) * 0.8, alternates: { languages } }]
   })

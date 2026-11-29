@@ -29,6 +29,7 @@ export default function FeaturedDesigns() {
         .from('designs')
         .select('id, title, category, images')
         .eq('featured', true)
+        .eq('published', true)
         .order('created_at', { ascending: false })
         .limit(4)
 

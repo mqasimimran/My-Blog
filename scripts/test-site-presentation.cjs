@@ -1,0 +1,20 @@
+const assert = require('node:assert/strict'), fs=require('fs'), vm=require('vm'), ts=require('typescript');
+function load(file,mocks={}) {const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:n=>mocks[n]||require(n),URL});return exports}
+const video=load('lib/portfolioVideo.ts'), studio=load('lib/portfolioStudio.ts',{'./portfolioVideo':video}), model=load('lib/sitePresentation.ts',{'./portfolioStudio':studio});
+for(const path of ['/courses','/courses/test/lesson','/ur/courses/test?x=1']) assert.equal(model.pageVisible(path,['/courses']),false);
+for(const path of ['/','/admin/courses','/courses-extra','/projects']) assert.equal(model.pageVisible(path,['/courses']),true);
+assert.equal(model.presentationError({hidden_pages:['/courses'],homepage_features:[{kind:'campaign',id:'abc-123',cover_url:'/cover.png'}]}),null);
+assert.ok(model.presentationError({hidden_pages:['/admin']}));
+assert.ok(model.presentationError({homepage_features:[{kind:'campaign',id:'abc',cover_url:'javascript:alert(1)'}]}));
+assert.ok(model.presentationError({homepage_features:[{kind:'client',id:'abc',cover_url:''},{kind:'client',id:'abc',cover_url:''}]}));
+console.log('PASS section visibility, Urdu/child routes, protected pages, feature validation');
+const cards=load('lib/homeCaseStudies.ts',{'./sitePresentation':model});
+const clients=[{id:'c1',name:'UES',slug:'ues',summary:'Client brief',share_image_url:'/client.jpg'}];
+const campaigns=[{id:'e1',client_id:'c1',title:'Business Fest',summary:'## Brief',share_image_url:'/campaign.jpg'}];
+const settings={hidden_pages:[],homepage_features:[{kind:'campaign',id:'e1',cover_url:'/custom.jpg'},{kind:'client',id:'c1',cover_url:''},{kind:'campaign',id:'missing',cover_url:''}]};
+const work=cards.homeCaseStudies(settings,clients,campaigns);
+assert.equal(work.length,2);assert.equal(work[0].href,'/design/clients/ues/campaigns/e1');assert.equal(work[0].feature_image,'/custom.jpg');assert.equal(work[1].feature_image,'/client.jpg');
+assert.equal(cards.homeCaseStudies({...settings,hidden_pages:['/design']},clients,campaigns).length,0);
+assert.equal(cards.homeCaseStudies(settings,[],campaigns).length,0);
+assert.equal(cards.homeCaseStudies(settings,clients,[]).length,1);
+console.log('PASS homepage order, covers, case-study URLs and unavailable-source filtering');

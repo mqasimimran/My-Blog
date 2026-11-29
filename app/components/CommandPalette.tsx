@@ -1,5 +1,6 @@
 'use client'
 
+import { usePageVisible } from '@/app/components/PageVisibility'
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -21,6 +22,7 @@ const STATIC_LINKS: Item[] = [
 ]
 
 export default function CommandPalette() {
+  const visible = usePageVisible()
   const { tx } = useLocale()
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
@@ -60,9 +62,9 @@ export default function CommandPalette() {
     fetchItems()
   }, [isOpen, dynamicItems.length])
 
-  const allItems = [...STATIC_LINKS, ...dynamicItems]
+  const allItems = [...STATIC_LINKS, ...dynamicItems].filter(i => visible(i.url))
   const q = query.trim().toLowerCase()
-  const filtered = q ? allItems.filter((i) => i.title.toLowerCase().includes(q)) : STATIC_LINKS
+  const filtered = q ? allItems.filter((i) => i.title.toLowerCase().includes(q)) : STATIC_LINKS.filter(i => visible(i.url))
 
   function go(url: string) {
     router.push(url)

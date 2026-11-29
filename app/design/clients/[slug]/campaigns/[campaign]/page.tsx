@@ -1,3 +1,5 @@
+import ProjectTimeline from '@/app/components/ProjectTimeline'
+import StudioCollection from '@/app/components/StudioCollection'
 import ClientLinks from '@/app/components/ClientLinks'
 import DesignTestimonials from '@/app/components/DesignTestimonials'
 import Link from 'next/link'
@@ -33,6 +35,7 @@ export default async function CampaignPage({params}: Params) {
       {column:'campaign_id',ids:[campaign.id]},
       {column:'design_id',ids:designs.map(design => design.id)},
     ]} />
+<div className="my-12"><ProjectTimeline table="design_campaigns" id={id}/><StudioCollection compact target={`/design/clients/${slug}/campaigns/${id}`}/></div>
     <ClientGallery designs={designs} />
   </main>
 }

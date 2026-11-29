@@ -5,11 +5,13 @@ import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { adminApi } from '@/lib/adminApi'
+import HomeFeatureControl from '@/app/components/admin/HomeFeatureControl'
 import AdminNav from '@/app/admin/AdminNav'
 
 type ClientLogo = {
   id: string
   name: string
+  share_image_url?: string | null
   image_url: string
   dark_image_url: string | null
   link_url: string | null
@@ -98,6 +100,7 @@ export default function AdminLogosPage() {
                     </div>
                   </div>
                   <div className="flex items-center flex-wrap gap-4">
+                    <HomeFeatureControl kind="client" id={logo.id} eligible={logo.show_on_design} initialCover={logo.share_image_url || ''}/ >
                     {logo.show_on_design && <Link href={`/design/clients/${encodeURIComponent(logo.slug || logo.id)}`} className="text-sm underline">View case study</Link>}
                     <Link href={'/admin/testimonials?work='+encodeURIComponent('client:'+logo.id)} className="text-sm underline">Request testimonials</Link>
                     <Link href={`/admin/logos/edit/${logo.id}`} className="text-xs font-bold tracking-widest text-ink-500 hover:text-accent-600 uppercase">

@@ -1,5 +1,6 @@
 'use client'
 
+import StudioCollection from '@/app/components/StudioCollection'
 import { useState, useEffect, use, Suspense } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
@@ -169,6 +170,7 @@ export default function ServiceDetailPage({ params }: { params: Promise<{ slug: 
         )}
       </section>
 
+<div className="my-12"><StudioCollection compact target={`/services/${slug}`}/></div>
       <ServiceDetails service={service} part="faq" />
       <Suspense fallback={null}><ServiceRequestForm serviceName={service.name} packages={packages.map((p) => p.tier)} serviceId={(service).id} packageList={packages.map((p) => ({ tier: p.tier, price: (p).price }))} options={cleanOptions((service).options)} /></Suspense>
     </main>

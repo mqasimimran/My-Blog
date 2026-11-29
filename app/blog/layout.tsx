@@ -1,3 +1,4 @@
+import VisiblePage from '@/app/components/VisiblePage'
 import type { Metadata } from 'next'
 
 import { siteConfig } from '@/site.config'
@@ -8,5 +9,5 @@ export const metadata: Metadata = {
 }
 
 export default function BlogLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>
+  return <VisiblePage path="/blog">{children}</VisiblePage>
 }

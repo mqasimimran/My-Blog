@@ -1,4 +1,5 @@
 'use client'
+import TimelineEditor from '@/app/components/admin/TimelineEditor'
 
 import { asError } from '@/lib/asError'
 import { useState, useEffect, use } from 'react'
@@ -161,7 +162,7 @@ export default function EditLogoPage({ params }: { params: Promise<{ id: string 
             </button>
           </form>
         </div>
-      </main>
+      <TimelineEditor table="client_logos" id={id} /></main>
     </div>
   )
 }

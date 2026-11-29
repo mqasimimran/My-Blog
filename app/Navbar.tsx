@@ -1,6 +1,7 @@
 "use client"
 
 import Link from 'next/link'
+import { usePageVisible } from '@/app/components/PageVisibility'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { CaretDown, List, MagnifyingGlass, X } from '@phosphor-icons/react'
@@ -20,6 +21,8 @@ type Group = { key: Key; children: Item[] }
 const NAV: (Item | Group)[] = [
   { href: '/', key: 'nav.home' },
   { key: 'nav.work', children: [
+    { href: '/video-editing', key: 'nav.videoEditing' },
+    { href: '/experiments', key: 'nav.experiments' },
     { href: '/projects', key: 'nav.projects', desc: 'nav.projects.desc' },
     { href: '/design', key: 'nav.design', desc: 'nav.design.desc' },
     { href: '/wallpapers', key: 'nav.wallpapers', desc: 'nav.wallpapers.desc' },
@@ -29,6 +32,7 @@ const NAV: (Item | Group)[] = [
   { href: '/shop', key: 'nav.shop' },
   { href: '/services', key: 'nav.services' },
   { key: 'nav.about', children: [
+    { href: '/desk', key: 'nav.desk' },
     { href: '/about', key: 'nav.journey', desc: 'nav.journey.desc' },
     { href: '/resume', key: 'nav.resume', desc: 'nav.resume.desc' },
     { href: '/tech-stack', key: 'nav.techStack', desc: 'nav.techStack.desc' },
@@ -37,6 +41,8 @@ const NAV: (Item | Group)[] = [
 const isGroup = (e: Item | Group): e is Group => 'children' in e
 
 export default function Navbar() {
+  const visible = usePageVisible()
+  const nav = NAV.map(entry => isGroup(entry) ? {...entry, children: entry.children.filter(item => visible(item.href))} : entry).filter(entry => isGroup(entry) ? entry.children.length > 0 : visible(entry.href))
   const pathname = usePathname()
   const router = useRouter()
   const home = pathname === '/' || pathname === '/ur'
@@ -86,8 +92,8 @@ export default function Navbar() {
 
   const filteredSuggestions = useMemo(() => {
     if (!searchQuery.trim()) return []
-    return searchableItems.filter((item) => item.title.toLowerCase().includes(searchQuery.toLowerCase())).slice(0, 6)
-  }, [searchQuery, searchableItems])
+    return searchableItems.filter((item) => visible(item.url) && item.title.toLowerCase().includes(searchQuery.toLowerCase())).slice(0, 6)
+  }, [searchQuery, searchableItems, visible])
 
   const closeAll = () => {
     setIsSearchOpen(false)
@@ -158,7 +164,7 @@ export default function Navbar() {
           </Link>
 
           <ul className="hidden flex-1 items-stretch divide-x divide-ink-100 xl:flex">
-            {NAV.map((entry) =>
+            {nav.map((entry) =>
               isGroup(entry) ? (
                 <li key={entry.key} className="relative flex-1" onMouseEnter={() => setOpenGroup(entry.key)} onMouseLeave={() => setOpenGroup((g) => (g === entry.key ? null : g))}>
                   <button
@@ -280,7 +286,7 @@ export default function Navbar() {
           {(() => {
             // Full-screen menu: grouped pages sit under a small label (Work, About).
             const rows: ({ kind: 'label'; key: Key } | { kind: 'link'; item: Item })[] = []
-            for (const e of NAV) {
+            for (const e of nav) {
               if (isGroup(e)) { rows.push({ kind: 'label', key: e.key }); e.children.forEach((c) => rows.push({ kind: 'link', item: c })) }
               else rows.push({ kind: 'link', item: e })
             }

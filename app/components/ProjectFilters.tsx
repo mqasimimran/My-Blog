@@ -1,5 +1,8 @@
 'use client'
 
+import { usePresentation } from '@/app/components/PageVisibility'
+import { homeCaseStudies } from '@/lib/homeCaseStudies'
+import { pageVisible } from '@/lib/sitePresentation'
 import { projectTitle, projectCategory } from '@/lib/projectPresentation'
 
 import { mediaCover } from '@/lib/portfolioVideo'
@@ -16,6 +19,8 @@ import { useLocale } from '@/app/components/LocaleProvider'
 
 type Project = {
   id: string
+  href?: string
+  kind?: 'client' | 'campaign'
   title: string
   slug: string
   category: string
@@ -36,9 +41,12 @@ const CATEGORIES = [
   { key: 'SOFTWARE ENG', label: 'Software eng' },
   { key: 'WEB APPS', label: 'Web apps' },
   { key: 'DESIGN', label: 'Design' },
+  { key: 'CASE STUDIES', label: 'Case studies' },
+  { key: 'CAMPAIGNS', label: 'Campaigns' },
 ]
 
 export default function ProjectFilters() {
+  const { hidden_pages, homepage_features } = usePresentation()
   const { tx } = useLocale()
   const { t } = useLocale()
   const [projects, setProjects] = useState<Project[]>([])
@@ -46,25 +54,37 @@ export default function ProjectFilters() {
   const [activeCategory, setActiveCategory] = useState('ALL')
 
   useEffect(() => {
+    let cancelled = false
     async function fetchFeaturedProjects() {
-      const { data, error } = await supabase
-        .from('projects')
-        .select('id, title, slug, category, tech_stack, description, status, live_url, feature_image, preview_video_url, screenshots')
-        .eq('featured', true)
-        .order('created_at', { ascending: false })
-
-      if (error) console.error('Error fetching projects:', error)
-      else setProjects(data || [])
+      // Root layouts persist across client navigation; read the saved selection again
+      // on mount/focus instead of relying on the layout's older snapshot.
+      const {data: saved, error: settingsError} = await supabase.from('site_settings').select('hidden_pages,homepage_features').eq('id',1).maybeSingle()
+      const currentHidden = saved?.hidden_pages ?? hidden_pages
+      const currentFeatures = saved?.homepage_features ?? homepage_features
+      if (settingsError) console.warn('Could not refresh homepage selection:', settingsError.message)
+      const [projectResult, clientResult, campaignResult] = await Promise.all([
+        supabase.from('projects').select('id, title, slug, category, tech_stack, description, status, live_url, feature_image, preview_video_url, screenshots').eq('featured',true).eq('published',true).order('created_at',{ascending:false}).limit(4),
+        currentFeatures.length ? supabase.from('client_logos').select('id,name,slug,summary,share_image_url').eq('show_on_design',true) : Promise.resolve({data:[]}),
+        currentFeatures.some((f: {kind: string}) => f.kind === 'campaign') ? supabase.from('design_campaigns').select('id,client_id,title,summary,share_image_url').eq('published',true) : Promise.resolve({data:[]}),
+      ])
+      const features = homeCaseStudies({hidden_pages:currentHidden, homepage_features:currentFeatures}, clientResult.data || [], campaignResult.data || [])
+      if (cancelled) return
+      setProjects([...features, ...(pageVisible('/projects',currentHidden) ? projectResult.data || [] : [])])
       setIsLoading(false)
     }
 
-    fetchFeaturedProjects()
-  }, [])
+    const refresh = () => fetchFeaturedProjects().catch(() => {if (!cancelled) setIsLoading(false)})
+    void refresh()
+    window.addEventListener('focus', refresh)
+    return () => {cancelled = true; window.removeEventListener('focus',refresh)}
+  }, [hidden_pages, homepage_features])
 
   const filtered =
     activeCategory === 'ALL' ? projects : projects.filter((p) => p.category.toUpperCase() === activeCategory)
   const listRef = useRef<HTMLUListElement>(null)
   useStackShrink(listRef, [filtered.length, isLoading])
+
+  if (!isLoading && projects.length === 0) return null
 
   return (
     <section className="container-page section-y">
@@ -73,9 +93,9 @@ export default function ProjectFilters() {
         <div className="lg:col-span-4">
           <div className="lg:sticky lg:top-24">
             <h2 className="type-h2 text-ink-900"><SplitText text={t('home.featuredWork')} /></h2>
-            <p className="type-lead mt-4 max-w-[40ch]">{tx("Select a category to explore my projects across software engineering, machine learning, and game development.")}</p>
+            <p className="type-lead mt-4 max-w-[40ch]">{tx("Explore selected projects, client case studies and campaigns.")}</p>
             <div role="group" aria-label={tx("Filter projects by category")} className="mt-8 flex flex-wrap gap-x-6 gap-y-3">
-              {CATEGORIES.map((category) => {
+              {CATEGORIES.filter(c => c.key === 'ALL' || projects.some(p => p.category.toUpperCase() === c.key)).map((category) => {
                 const isActive = activeCategory === category.key
                 return (
                   <button
@@ -92,14 +112,14 @@ export default function ProjectFilters() {
               })}
             </div>
             <div className="mt-10">
-              <ButtonLink href="/projects" variant="text">{tx("See all projects")}</ButtonLink>
+              {pageVisible('/projects', hidden_pages) && <ButtonLink href="/projects" variant="text">{tx("See all projects")}</ButtonLink>}
             </div>
           </div>
         </div>
 
         <div className="lg:col-span-8">
           {isLoading ? (
-            <SkeletonBlock className="aspect-[16/10] w-full" />
+            <SkeletonBlock className="aspect-video w-full" />
           ) : filtered.length === 0 ? (
             <p className="text-base text-ink-500">{tx("No projects in this category yet.")}</p>
           ) : (
@@ -128,23 +148,23 @@ function ProjectCard({ project }: { project: Project }) {
   return (
     <Link
       // Always the case study; the live demo is a button on that page.
-      href={`/projects/${project.slug}`}
+      href={project.href || `/projects/${project.slug}`}
       data-cursor="View"
       className="group block"
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
     >
-      <div className="relative aspect-[16/10] w-full portfolio-image overflow-hidden border border-ink-100 bg-ink-50">
+      <div className="relative aspect-video w-full portfolio-image overflow-hidden border border-ink-100 bg-ink-50">
         {hasThumbnail ? (
           project.preview_video_url ? (
             <>
               {cover && (
-                <SiteImage src={cover} sizes={'(min-width: 1024px) 50vw, 100vw'} alt={projectTitle(project.title)} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${isHovering ? 'opacity-0' : 'opacity-100'}`} />
+                <SiteImage src={cover} sizes={'(min-width: 1024px) 50vw, 100vw'} alt={projectTitle(project.title)} className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-500 ${isHovering ? 'opacity-0' : 'opacity-100'}`} />
               )}
-              {isHovering && <video src={project.preview_video_url} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-cover" />}
+              {isHovering && <video src={project.preview_video_url} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-contain" />}
             </>
           ) : (
-            <SiteImage src={cover} sizes={'(min-width: 1024px) 50vw, 100vw'} alt={projectTitle(project.title)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-[var(--ease-smooth)] group-hover:scale-[1.03]" />
+            <SiteImage src={cover} sizes={'(min-width: 1024px) 50vw, 100vw'} alt={projectTitle(project.title)} className="absolute inset-0 h-full w-full object-contain" />
           )
         ) : (
           <div className="absolute inset-0 grid place-items-center text-ink-300" aria-hidden>
@@ -162,7 +182,7 @@ function ProjectCard({ project }: { project: Project }) {
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-900 transition-colors duration-300 group-hover:text-accent-600">
-          {tx("View project")}
+          {tx(project.kind ? "View case study" : "View project")}
           <ArrowUpRight size={16} weight="bold" aria-hidden className="transition-transform duration-300 ease-[var(--ease-smooth)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </span>
       </div>

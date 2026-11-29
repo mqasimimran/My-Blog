@@ -1,5 +1,7 @@
 'use client'
 
+import ProjectTimeline from '@/app/components/ProjectTimeline'
+import StudioCollection from '@/app/components/StudioCollection'
 import { projectTitle, projectMeta } from '@/lib/projectPresentation'
 
 import { youtubeClip } from '@/lib/portfolioVideo'
@@ -184,7 +186,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ slug: 
         <section className="container-page mt-14 md:mt-20" aria-label={tx("Play the game")}>
           <h2 className="type-h2 text-ink-900"><SplitText text={tx("Play it in your browser")} /></h2>
           <div className="mt-8">
-            <GamePlayer src={project.play_url} title={projectTitle(project.title)} poster={project.feature_image} />
+            <GamePlayer demo={!project.category.toLowerCase().includes('game')} src={project.play_url} title={projectTitle(project.title)} poster={project.feature_image} />
           </div>
         </section>
       )}
@@ -208,6 +210,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ slug: 
           </div>
         )}
 
+<div className="my-12"><ProjectTimeline table="projects" slug={slug}/><StudioCollection compact target={`/projects/${slug}`}/></div>
         {/* Case study */}
         {project.problem || project.approach || project.outcome ? (
           <div className="mt-8 md:mt-12">

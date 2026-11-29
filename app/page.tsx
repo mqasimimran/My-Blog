@@ -1,3 +1,6 @@
+import { getPresentation } from '@/lib/sitePresentationServer'
+import { pageVisible } from '@/lib/sitePresentation'
+import AvailabilityBadge from '@/app/components/AvailabilityBadge'
 import TechMarquee from '@/app/components/TechMarquee'
 import ProjectFilters from '@/app/components/ProjectFilters'
 import FeaturedDesigns from '@/app/components/FeaturedDesigns'
@@ -29,6 +32,8 @@ const SOCIAL = [
 export const metadata: Metadata = { title: { absolute: `${siteConfig.name} — Developer & Designer` } }
 
 export default async function HomePage() {
+  const { hidden_pages } = await getPresentation()
+  const visible = (path: string) => pageVisible(path, hidden_pages)
   const t = await getT()
   const ur = t.locale === 'ur'
   return (
@@ -44,6 +49,7 @@ export default async function HomePage() {
           <p className="cinematic-intro">
             {ur ? 'میں ویب ایپس، یونٹی گیمز اور برانڈز اور تقریبات کے لیے بصری ڈیزائن بناتا ہوں۔' : 'I build web apps and Unity games, and create visual designs for brands and events.'}
           </p>
+          <div className="mt-5"><AvailabilityBadge light /></div>
           <div className="cinematic-actions">
             <Link href="#featured-work" className="cinematic-primary">{t('home.viewWork').replace(/\s*[→↗]\s*$/, '')} <span aria-hidden>↗</span></Link>
             <Link href="/contact" className="cinematic-secondary">{t('nav.contact')}</Link>
@@ -61,18 +67,18 @@ export default async function HomePage() {
 
       <LogosStrip />
       <div id="featured-work" className="scroll-mt-24"><Reveal><ProjectFilters /></Reveal></div>
-      <Reveal><FeaturedDesigns /></Reveal>
+      {visible('/design') && <Reveal><FeaturedDesigns /></Reveal>}
       <Reveal><Testimonials /></Reveal>
 
       <TechMarquee />
 
       {/* "Right now" note: hidden unless set in /admin/settings */}
-      <NowWidget />
+      {visible('/desk') && <NowWidget />}
 
       {/* Numbers that count up, from the site's real content */}
       <HomeStats />
 
-      <Reveal><FeaturedBlogPosts /></Reveal>
+      {visible('/blog') && <Reveal><FeaturedBlogPosts /></Reveal>}
       <LatestVideos />
       <Reveal><NewsletterSignup /></Reveal>
     </main>

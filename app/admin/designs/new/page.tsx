@@ -1,5 +1,6 @@
 'use client'
 
+import MediaPicker from '@/app/components/admin/MediaPicker'
 import DesignAssignment from '@/app/components/admin/DesignAssignment'
 import VideoLinksField from '@/app/components/admin/VideoLinksField'
 import { parseVideoLinks } from '@/lib/portfolioVideo'
@@ -21,6 +22,7 @@ export default function NewDesignPage() {
   const [clientId, setClientId] = useState('')
   const [campaignId, setCampaignId] = useState('')
   const [needs, setNeeds] = useState<string[]>([])
+  const [reusedImages,setReusedImages] = useState<string[]>([])
   const [imageFiles, setImageFiles] = useState<File[]>([])
   const [beforeImageFile, setBeforeImageFile] = useState<File | null>(null)
   const [featured, setFeatured] = useState(false)
@@ -56,13 +58,13 @@ export default function NewDesignPage() {
       alert('Enter a valid YouTube video or Shorts link on each line.')
       return
     }
-    if (imageFiles.length === 0 && clips.length === 0) {
+    if (imageFiles.length === 0 && reusedImages.length === 0 && clips.length === 0) {
       alert('Add at least one image or YouTube video.')
       return
     }
 
     setIsSubmitting(true)
-    const uploadedImageUrls: string[] = []
+    const uploadedImageUrls: string[] = [...reusedImages]
 
     for (let i = 0; i < imageFiles.length; i++) {
       const file = imageFiles[i]
@@ -169,6 +171,8 @@ export default function NewDesignPage() {
                 onChange={(client, campaign, purposes) => { setClientId(client); setCampaignId(campaign); setNeeds(purposes) }} />
             </div>
 
+            <MediaPicker onSelect={url=>setReusedImages(current=>[...new Set([...current,url])])}/>
+            {reusedImages.map(url=><div key={url} className="flex items-center gap-3"><SiteImage src={url} alt="Reused image" className="h-20 w-20 object-contain"/><button type="button" onClick={()=>setReusedImages(current=>current.filter(x=>x!==url))}>Remove</button></div>)}
             <VideoLinksField value={videoLinks} onChange={setVideoLinks} />
 
             <div>

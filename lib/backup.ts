@@ -3,6 +3,7 @@ import { siteConfig } from '@/site.config'
 
 // The admin JSON export covers portfolio and business data. Disaster recovery also archives Storage.
 export const BACKUP_TABLES = [
+  'portfolio_entries', 'media_assets',
   'articles', 'projects', 'designs', 'services', 'service_packages', 'testimonials', 'products',
   'journey_entries', 'certifications', 'experiences', 'education', 'projects_resume', 'roadmap_items',
   'design_campaigns', 'client_logos', 'site_settings', 'messages', 'newsletter_subscribers', 'orders',

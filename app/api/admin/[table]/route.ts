@@ -1,3 +1,6 @@
+import { clientReviewError } from '@/lib/clientReview'
+import { presentationError } from '@/lib/sitePresentation'
+import { studioError, type StudioEntry } from '@/lib/portfolioStudio'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { requireAdminSession } from '@/lib/requireAdminSession'
@@ -9,6 +12,7 @@ import { sanitizeRichHtml } from '@/lib/sanitizeRichHtml'
 // isn't enough if the table name is an open parameter, since that would
 // still let a stolen session reach tables like `login_attempts`.
 const ALLOWED_TABLES = new Set([
+  'portfolio_entries',
   'design_campaigns',
   'private_settings',
   'discount_codes',
@@ -139,7 +143,10 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   const parsed = await readJsonObject(request)
   if ('error' in parsed) return parsed.error
+  if (table === 'site_settings') { const issue = presentationError(parsed.body); if (issue) return bad(issue) }
+  const reviewIssue = clientReviewError(table, parsed.body); if (reviewIssue) return bad(reviewIssue)
   const row = cleanContent(table, parsed.body)
+  if (table === 'portfolio_entries') { const error = studioError(row as Partial<StudioEntry>); if (error) return bad(error) }
 
   const { data, error } = await supabaseAdmin.from(table).insert([row]).select()
   if (error) return bad(error.message, 500)
@@ -156,6 +163,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   const parsed = await readJsonObject(request)
   if ('error' in parsed) return parsed.error
   const { id, ids, ...rest } = parsed.body
+  if (table === 'site_settings') { const issue = presentationError(rest); if (issue) return bad(issue) }
+  const reviewIssue = clientReviewError(table, rest); if (reviewIssue) return bad(reviewIssue)
   const fields = cleanContent(table, rest)
 
   if (id === undefined && ids === undefined) return bad('Provide an id or ids to update.')
@@ -166,6 +175,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   if (Object.keys(fields).length === 0) return bad('Nothing to update.')
 
   const targetIds = id !== undefined ? [String(id)] : Array.isArray(ids) ? ids.map(String) : []
+  if (table === 'portfolio_entries') {
+    const { data, error } = await supabaseAdmin.from(table).select('*').in('id', targetIds)
+    if (error) return bad(error.message, 500)
+    for (const row of data || []) { const issue = studioError({...row,...fields}); if (issue) return bad(issue) }
+  }
   let query = supabaseAdmin.from(table).update(fields)
   query = id !== undefined ? query.eq('id', String(id)) : query.in('id', targetIds)
 

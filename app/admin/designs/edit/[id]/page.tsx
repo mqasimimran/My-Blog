@@ -1,5 +1,6 @@
 'use client'
 
+import MediaPicker from '@/app/components/admin/MediaPicker'
 import DesignAssignment from '@/app/components/admin/DesignAssignment'
 import VideoLinksField from '@/app/components/admin/VideoLinksField'
 import { parseVideoLinks, youtubeClip } from '@/lib/portfolioVideo'
@@ -195,6 +196,7 @@ export default function EditDesignPage({ params }: { params: Promise<{ id: strin
                 onChange={(client, campaign, purposes) => { setClientId(client); setCampaignId(campaign); setNeeds(purposes) }} />
             </div>
 
+            <MediaPicker onSelect={url=>setImages(current=>[...new Set([...current,url])])}/>
             <VideoLinksField value={videoLinks} onChange={setVideoLinks} />
 
             <div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { usePageVisible } from '@/app/components/PageVisibility'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from '@/components/SafeImage'
@@ -17,6 +18,7 @@ type ClientLogo = {
 }
 
 export default function LogosStrip() {
+  const visible = usePageVisible()
   const { t } = useLocale()
   const [logos, setLogos] = useState<ClientLogo[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -59,7 +61,7 @@ export default function LogosStrip() {
                 const cell = 'flex h-12 shrink-0 items-center opacity-70 grayscale transition-[opacity,filter] duration-300 hover:opacity-100 hover:grayscale-0'
                 return (
                   <li key={`${logo.id}-${i}`}>
-                    {logo.show_on_design ? (
+                    {logo.show_on_design && visible('/design') ? (
                       <Link href={`/design/clients/${encodeURIComponent(logo.slug || logo.id)}`} tabIndex={copy === 1 || i >= logos.length ? -1 : undefined} className={cell}>{images}</Link>
                     ) : logo.link_url ? (
                       <a href={logo.link_url} target="_blank" rel="noopener noreferrer" tabIndex={copy === 1 || i >= logos.length ? -1 : undefined} className={cell}>{images}</a>
