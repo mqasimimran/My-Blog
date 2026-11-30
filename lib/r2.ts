@@ -25,7 +25,7 @@ export async function createR2Upload(bucket: string, path: string, size: number,
   // A new key prevents accidental overwrites of existing portfolio assets.
   const key = `${bucket}/${randomUUID()}/${path}`
   const uploadUrl = await getSignedUrl(client, new PutObjectCommand({
-    Bucket: process.env.R2_BUCKET_NAME!, Key: key, ContentType: contentType, ContentLength: size,
+    Bucket: process.env.R2_BUCKET_NAME!, Key: key, ContentType: contentType, ContentLength: size, CacheControl: 'public, max-age=2592000, immutable',
   }), { expiresIn: 300, signableHeaders: new Set(['content-type', 'content-length']) })
   return { provider: 'r2', path: key, uploadUrl, contentType,
     publicUrl: `${origin.href.replace(/\/$/, '')}/${key.split('/').map(encodeURIComponent).join('/')}` }

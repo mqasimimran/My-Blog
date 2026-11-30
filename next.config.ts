@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   },
   pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
   images: {
+    // Compress at upload time and serve originals; avoid per-request Vercel transformations.
+    unoptimized: true,
     qualities: [40, 75, 80, 85],
     remotePatterns: [
       ...(process.env.R2_PUBLIC_URL ? [new URL(`${process.env.R2_PUBLIC_URL.replace(/\/$/, '')}/**`)] : []),

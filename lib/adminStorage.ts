@@ -49,7 +49,7 @@ export const adminStorage = {
 
           const { data, error } = await supabase.storage
             .from(bucket)
-            .uploadToSignedUrl(json.path, json.token, file)
+            .uploadToSignedUrl(json.path, json.token, file, { cacheControl: '2592000' })
           if (!error && data) await registerMedia(supabase.storage.from(bucket).getPublicUrl(data.path).data.publicUrl, original instanceof File ? original.name : path)
           return { data, error }
         } catch (cause) {
