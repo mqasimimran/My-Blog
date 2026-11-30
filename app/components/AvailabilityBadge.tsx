@@ -1,30 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { supabase } from '@/lib/supabase'
+import { usePresentation } from '@/app/components/PageVisibility'
 import { useLocale } from '@/app/components/LocaleProvider'
 
 export default function AvailabilityBadge({light=false}:{light?:boolean}) {
   const { tx } = useLocale()
-  const [available, setAvailable] = useState(false)
-  const [message, setMessage] = useState('')
-  const [replyTime,setReplyTime] = useState('')
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    async function fetchStatus() {
-      const { data, error } = await supabase.from('site_settings').select('available_for_work, availability_message, reply_time').eq('id', 1).single()
-      if (!error && data) {
-        setAvailable(data.available_for_work)
-        setReplyTime(data.reply_time || '')
-        setMessage(data.availability_message || 'Available for new projects')
-      }
-      setIsLoading(false)
-    }
-    fetchStatus()
-  }, [])
-
-  if (isLoading || !available) return null
+  const { available_for_work: available, availability_message: message = 'Available for new projects', reply_time: replyTime = '' } = usePresentation()
+  if (!available) return null
 
   // The dot is a real status signal (availability), not decoration, so it is the one place green appears.
   return (

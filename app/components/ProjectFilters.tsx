@@ -55,26 +55,38 @@ export default function ProjectFilters() {
 
   useEffect(() => {
     let cancelled = false
-    async function fetchFeaturedProjects() {
-      // Root layouts persist across client navigation; read the saved selection again
-      // on mount/focus instead of relying on the layout's older snapshot.
-      const {data: saved, error: settingsError} = await supabase.from('site_settings').select('hidden_pages,homepage_features').eq('id',1).maybeSingle()
-      const currentHidden = saved?.hidden_pages ?? hidden_pages
-      const currentFeatures = saved?.homepage_features ?? homepage_features
-      if (settingsError) console.warn('Could not refresh homepage selection:', settingsError.message)
-      const [projectResult, clientResult, campaignResult] = await Promise.all([
-        supabase.from('projects').select('id, title, slug, category, tech_stack, description, status, live_url, feature_image, preview_video_url, screenshots').eq('featured',true).eq('published',true).order('created_at',{ascending:false}).limit(4),
-        currentFeatures.length ? supabase.from('client_logos').select('id,name,slug,summary,share_image_url').eq('show_on_design',true) : Promise.resolve({data:[]}),
-        currentFeatures.some((f: {kind: string}) => f.kind === 'campaign') ? supabase.from('design_campaigns').select('id,client_id,title,summary,share_image_url').eq('published',true) : Promise.resolve({data:[]}),
-      ])
-      const features = homeCaseStudies({hidden_pages:currentHidden, homepage_features:currentFeatures}, clientResult.data || [], campaignResult.data || [])
-      if (cancelled) return
-      setProjects([...features, ...(pageVisible('/projects',currentHidden) ? projectResult.data || [] : [])])
-      setIsLoading(false)
+    let inFlight = false
+    let lastFetched = 0
+    async function fetchFeaturedProjects(refreshSettings = false) {
+      if (inFlight || (refreshSettings && Date.now() - lastFetched < 30000)) return
+      inFlight = true
+      try {
+        // Layouts persist across navigation, so refresh the selection on mount and focus.
+        const {data: saved, error: settingsError} = refreshSettings
+          ? await supabase.from('site_settings').select('hidden_pages,homepage_features').eq('id',1).maybeSingle()
+          : { data: null, error: null }
+        const currentHidden = saved?.hidden_pages ?? hidden_pages
+        const currentFeatures = saved?.homepage_features ?? homepage_features
+        if (settingsError) console.warn('Could not refresh homepage selection:', settingsError.message)
+        const campaignIds = currentFeatures.filter((f: {kind: string}) => f.kind === 'campaign').map((f: {id: string}) => f.id)
+        const [projectResult, campaignResult] = await Promise.all([
+          pageVisible('/projects', currentHidden) ? supabase.from('projects').select('id, title, slug, category, tech_stack, description, status, live_url, feature_image, preview_video_url, screenshots').eq('featured',true).eq('published',true).order('created_at',{ascending:false}).limit(4) : Promise.resolve({data:[]}),
+          pageVisible('/design', currentHidden) && campaignIds.length ? supabase.from('design_campaigns').select('id,client_id,title,summary,share_image_url').in('id',campaignIds).eq('published',true) : Promise.resolve({data:[]}),
+        ])
+        const clientIds = [...new Set([...currentFeatures.filter((f: {kind: string}) => f.kind === 'client').map((f: {id: string}) => f.id), ...(campaignResult.data || []).map(c => c.client_id)])]
+        const clientResult = pageVisible('/design', currentHidden) && clientIds.length
+          ? await supabase.from('client_logos').select('id,name,slug,summary,share_image_url').in('id',clientIds).eq('show_on_design',true)
+          : {data:[]}
+        const features = homeCaseStudies({hidden_pages:currentHidden, homepage_features:currentFeatures}, clientResult.data || [], campaignResult.data || [])
+        if (cancelled) return
+        setProjects([...features, ...(pageVisible('/projects',currentHidden) ? projectResult.data || [] : [])])
+        setIsLoading(false)
+        lastFetched = Date.now()
+      } finally { inFlight = false }
     }
 
-    const refresh = () => fetchFeaturedProjects().catch(() => {if (!cancelled) setIsLoading(false)})
-    void refresh()
+    const refresh = () => fetchFeaturedProjects(true).catch(() => {if (!cancelled) setIsLoading(false)})
+    void fetchFeaturedProjects(true).catch(() => {if (!cancelled) setIsLoading(false)})
     window.addEventListener('focus', refresh)
     return () => {cancelled = true; window.removeEventListener('focus',refresh)}
   }, [hidden_pages, homepage_features])

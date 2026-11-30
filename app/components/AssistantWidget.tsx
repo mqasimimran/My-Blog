@@ -58,8 +58,11 @@ export default function AssistantWidget() {
   const suggestions = [t('assistant.q1', { name: first }), t('assistant.q2', { name: first }), t('assistant.q3')]
 
   useEffect(() => {
-    fetch('/api/assistant').then((r) => r.json()).then((d) => setEnabled(!!d.enabled)).catch(() => {})
-  }, [])
+    if (!contactsOpen) return
+    const controller = new AbortController()
+    fetch('/api/assistant', { signal: controller.signal }).then((r) => r.json()).then((d) => setEnabled(!!d.enabled)).catch(() => {})
+    return () => controller.abort()
+  }, [contactsOpen])
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' })
   }, [messages, busy])

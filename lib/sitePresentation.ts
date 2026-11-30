@@ -8,7 +8,15 @@ export const PUBLIC_PAGES = [
   ['/roadmap', 'Roadmap'], ['/media-kit', 'Media kit'], ['/links', 'Links'],
 ] as const
 export type HomeFeature = { kind: 'client' | 'campaign'; id: string; cover_url: string }
-export type Presentation = { hidden_pages: string[]; homepage_features: HomeFeature[] }
+export type Presentation = {
+  hidden_pages: string[]
+  homepage_features: HomeFeature[]
+  available_for_work?: boolean
+  availability_message?: string
+  reply_time?: string
+  now_text?: string
+  accent_color?: string | null
+}
 export const defaultPresentation: Presentation = { hidden_pages: ['/courses'], homepage_features: [] }
 export function pageVisible(path: string, hidden: string[]) {
   const clean = path.split(/[?#]/)[0].replace(/^\/ur(?=\/|$)/, '') || '/'

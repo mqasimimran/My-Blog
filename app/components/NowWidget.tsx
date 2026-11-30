@@ -1,25 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useEffect } from 'react'
-import { supabase } from '@/lib/supabase'
+import { usePresentation } from '@/app/components/PageVisibility'
 import { useLocale } from '@/app/components/LocaleProvider'
 
 export default function NowWidget() {
   const { tx } = useLocale()
-  const [nowText, setNowText] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    async function fetchNow() {
-      const { data, error } = await supabase.from('site_settings').select('now_text').eq('id', 1).single()
-      if (!error && data?.now_text) setNowText(data.now_text)
-      setIsLoading(false)
-    }
-    fetchNow()
-  }, [])
-
-  if (isLoading || !nowText) return null
+  const { now_text: nowText } = usePresentation()
+  if (!nowText) return null
 
   return (
     <div className="container-page pb-4">
