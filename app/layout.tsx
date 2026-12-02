@@ -70,7 +70,7 @@ const baseMetadata: Metadata = {
     card: 'summary_large_image',
     title: `${siteConfig.name} - ${siteConfig.jobTitle}`,
     description: SITE_DESCRIPTION,
-    images: ['/profile.png'],
+    images: ['/opengraph-image'],
   },
 }
 

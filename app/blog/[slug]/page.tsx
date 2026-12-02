@@ -1,3 +1,5 @@
+import { cache } from 'react'
+import { pageMeta, absolute, JsonLd } from '@/lib/seo'
 import StudioCollection from '@/app/components/StudioCollection'
 import { sanitizeRichHtml } from '@/lib/sanitizeRichHtml'
 import SiteImage from '@/components/SiteImage'
@@ -28,37 +30,40 @@ function calculateReadTime(html: string | null): string {
   return `${minutes} min read`
 }
 
+const getArticle = cache(async (slug: string) => {
+  const { data, error } = await supabase.from('articles')
+    .select('title, excerpt, content, created_at, category, feature_image, reaction_count, series_name, quiz, title_ur, content_ur, excerpt_ur')
+    .eq('slug', slug).eq('published', true)
+    .or('publish_at.is.null,publish_at.lte.' + new Date().toISOString()).maybeSingle()
+  if (error) throw new Error('Could not load article')
+  if (!data) notFound()
+  return data
+})
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  
-  const { data: post } = await supabase
-    .from('articles')
-    .select('title, excerpt')
-    .eq('slug', slug)
-    .single()
-
-  if (!post) return { title: 'Post Not Found' }
-
+  const [post, {locale}] = await Promise.all([getArticle(slug), getT()])
+  const translated = !!(post.title_ur && post.content_ur)
+  const urdu = locale === 'ur' && translated
+  const en = '/blog/' + encodeURIComponent(slug)
+  const path = urdu ? '/ur' + en : en
+  const title = urdu ? post.title_ur : post.title
+  const description = (urdu ? post.excerpt_ur : post.excerpt) || (urdu ? post.content_ur : post.content)
+  const meta = pageMeta({title, description, path, image: post.feature_image, type: 'article'})
   return {
-    // The layout adds " | <site name>" from site.config.ts, so the title here is just the post's.
-    title: post.title,
-    description: post.excerpt,
+    ...meta,
+    alternates: {
+      canonical: path,
+      languages: translated ? {en, ur: '/ur' + en, 'x-default': en} : undefined,
+    },
+    openGraph: {...meta.openGraph, type: 'article', locale: urdu ? 'ur_PK' : 'en_US', publishedTime: post.created_at, authors: [SITE_URL + '/about']},
   }
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { tx, locale } = await getT()
   const { slug } = await params
-
-  const { data: article, error } = await supabase
-    .from('articles')
-    .select('title, excerpt, content, created_at, category, feature_image, reaction_count, series_name, quiz, title_ur, content_ur, excerpt_ur')
-    .eq('slug', slug)
-    .single()
-
-  if (error || !article) {
-    notFound()
-  }
+  const article = await getArticle(slug)
 
   const { data: relatedArticles } = await supabase
     .from('articles')
@@ -93,11 +98,11 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Article',
-    headline: article.title,
-    description: article.excerpt,
-    image: article.feature_image ? [article.feature_image] : undefined,
+    headline: view.title,
+    description: view.excerpt,
+    image: article.feature_image ? [absolute(article.feature_image)] : undefined,
     datePublished: article.created_at,
-    dateModified: article.created_at,
+    inLanguage: urdu ? 'ur' : 'en',
     author: {
       '@type': 'Person',
       name: siteConfig.name,
@@ -109,7 +114,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `${SITE_URL}/blog/${slug}`,
+      '@id': `${SITE_URL}${urdu ? '/ur' : ''}/blog/${encodeURIComponent(slug)}`,
     },
   }
 
@@ -117,7 +122,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   return (
     <article className="pb-24 pt-10 md:pt-14">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={{'@type': 'BreadcrumbList', itemListElement: [
+        {'@type': 'ListItem', position: 1, name: tx('Home'), item: SITE_URL + (urdu ? '/ur' : '/')},
+        {'@type': 'ListItem', position: 2, name: tx('Blog'), item: SITE_URL + (urdu ? '/ur/blog' : '/blog')},
+        {'@type': 'ListItem', position: 3, name: view.title, item: jsonLd.mainEntityOfPage['@id']},
+      ]}} />
 
       <div className="container-page">
         <Link href="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-ink-500 transition-colors duration-200 hover:text-ink-900">

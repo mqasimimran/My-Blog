@@ -1,88 +1,66 @@
-import { getPresentation } from '@/lib/sitePresentationServer'
-import { pageVisible } from '@/lib/sitePresentation'
 import type { MetadataRoute } from 'next'
 import { createClient } from '@supabase/supabase-js'
-
 import { SITE_URL } from '@/site.config'
-// Keep this in sync with SITE_URL in app/layout.tsx
+import { getPresentation } from '@/lib/sitePresentationServer'
+import { sitemapEntries, sitemapSegment, type SitemapPage } from '@/lib/sitemap'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
+// Re-evaluate publication schedules and page visibility on every sitemap request.
+export const dynamic = 'force-dynamic'
+
+const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
+const STATIC_PATHS = ['/', '/about', '/projects', '/design', '/blog', '/services', '/resume',
+  '/tech-stack', '/contact', '/privacy', '/shop', '/wallpapers', '/courses', '/roadmap',
+  '/media-kit', '/links', '/video-editing', '/experiments', '/desk']
+
+// Supabase caps a single response. Page through every table, and fail rather than
+// telling search engines that content disappeared during a database outage.
+async function readAll<T>(query: (start: number, end: number) => PromiseLike<{data: T[] | null; error: unknown}>, table: string): Promise<T[]> {
+  const rows: T[] = []
+  for (let start = 0; ; start += 500) {
+    const {data, error} = await query(start, start + 499)
+    if (error || !data) throw new Error('Could not build sitemap: ' + table)
+    rows.push(...data)
+    if (data.length < 500) return rows
+  }
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticRoutes: MetadataRoute.Sitemap = [
-    ...['video-editing','experiments','desk'].map(path => ({url: `${SITE_URL}/${path}`, changeFrequency: 'weekly' as const, priority: 0.6})),
-    { url: `${SITE_URL}/`, changeFrequency: 'weekly', priority: 1 },
-    { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${SITE_URL}/projects`, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${SITE_URL}/design`, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${SITE_URL}/blog`, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${SITE_URL}/services`, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${SITE_URL}/resume`, changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${SITE_URL}/tech-stack`, changeFrequency: 'monthly', priority: 0.4 },
-    { url: `${SITE_URL}/contact`, changeFrequency: 'yearly', priority: 0.5 },
-    { url: `${SITE_URL}/privacy`, changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${SITE_URL}/shop`, changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${SITE_URL}/wallpapers`, changeFrequency: 'weekly', priority: 0.6 },
-    { url: `${SITE_URL}/courses`, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${SITE_URL}/roadmap`, changeFrequency: 'monthly', priority: 0.4 },
-    { url: `${SITE_URL}/media-kit`, changeFrequency: 'monthly', priority: 0.4 },
-    { url: `${SITE_URL}/links`, changeFrequency: 'monthly', priority: 0.3 },
-  ]
-
-  const [projectsRes, articlesRes, servicesRes, productsRes, coursesRes, clientsRes, campaignsRes] = await Promise.all([
-    supabase.from('projects').select('slug, created_at'),
-    supabase.from('articles').select('slug, created_at').eq('published', true),
-    supabase.from('services').select('slug, created_at').eq('active', true),
-    supabase.from('products').select('slug, created_at').eq('active', true),
-    supabase.from('courses').select('slug, created_at, course_lessons(slug)').eq('published', true),
-    supabase.from('client_logos').select('id,slug').eq('show_on_design', true),
-    supabase.from('design_campaigns').select('id,client_id,created_at').eq('published',true),
+  const now = new Date().toISOString()
+  const [projects, articles, services, products, courses, lessons, clients, campaigns, settings] = await Promise.all([
+    readAll((a,b) => db.from('projects').select('id,slug').eq('published',true).or('publish_at.is.null,publish_at.lte.'+now).order('id').range(a,b), 'projects'),
+    readAll((a,b) => db.from('articles').select('id,slug,title_ur,content_ur').eq('published',true).or('publish_at.is.null,publish_at.lte.'+now).order('id').range(a,b), 'articles'),
+    readAll((a,b) => db.from('services').select('id,slug').eq('active',true).order('id').range(a,b), 'services'),
+    readAll((a,b) => db.from('products').select('id,slug').eq('active',true).order('id').range(a,b), 'products'),
+    readAll((a,b) => db.from('courses').select('id,slug').eq('published',true).order('id').range(a,b), 'courses'),
+    readAll((a,b) => db.from('course_lessons').select('id,course_id,slug').order('id').range(a,b), 'lessons'),
+    readAll((a,b) => db.from('client_logos').select('id,slug').eq('show_on_design',true).order('id').range(a,b), 'clients'),
+    readAll((a,b) => db.from('design_campaigns').select('id,client_id').eq('published',true).order('id').range(a,b), 'campaigns'),
+    getPresentation(),
   ])
-
-  const projectRoutes: MetadataRoute.Sitemap = (projectsRes.data || []).map((p) => ({
-    url: `${SITE_URL}/projects/${p.slug}`,
-    lastModified: p.created_at ? new Date(p.created_at) : undefined,
-    changeFrequency: 'monthly',
-    priority: 0.7,
-  }))
-
-  const articleRoutes: MetadataRoute.Sitemap = (articlesRes.data || []).map((a) => ({
-    url: `${SITE_URL}/blog/${a.slug}`,
-    lastModified: a.created_at ? new Date(a.created_at) : undefined,
-    changeFrequency: 'monthly',
-    priority: 0.7,
-  }))
-
-  const serviceRoutes: MetadataRoute.Sitemap = (servicesRes.data || [])
-    .filter((s) => s.slug)
-    .map((s) => ({
-      url: `${SITE_URL}/services/${s.slug}`,
-      lastModified: s.created_at ? new Date(s.created_at) : undefined,
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    }))
-
-  // Shop products and free courses (with their lessons). Missing tables (before an SQL update) are skipped.
-  const productRoutes: MetadataRoute.Sitemap = (productsRes.data || []).filter((p) => p.slug).map((p) => ({ url: `${SITE_URL}/shop/${p.slug}`, lastModified: p.created_at ? new Date(p.created_at) : undefined, changeFrequency: 'monthly', priority: 0.6 }))
-  const courseRoutes: MetadataRoute.Sitemap = (coursesRes.data || []).flatMap((c) => [
-    { url: `${SITE_URL}/courses/${c.slug}`, lastModified: c.created_at ? new Date(c.created_at) : undefined, changeFrequency: 'monthly' as const, priority: 0.7 },
-    ...((c.course_lessons || []) as { slug: string }[]).map((l) => ({ url: `${SITE_URL}/courses/${c.slug}/${l.slug}`, changeFrequency: 'monthly' as const, priority: 0.5 })),
-  ])
-  const clientRoutes: MetadataRoute.Sitemap = (clientsRes.data || []).map((c) => ({ url: `${SITE_URL}/design/clients/${encodeURIComponent(c.slug || c.id)}`, changeFrequency: 'monthly' as const, priority: 0.6 }))
-  const campaignRoutes: MetadataRoute.Sitemap = (campaignsRes.data || []).flatMap(campaign => {
-    const client = clientsRes.data?.find(client => client.id === campaign.client_id)
-    if (!client) return []
-    return [{url: SITE_URL+'/design/clients/'+encodeURIComponent(client.slug || client.id)+'/campaigns/'+campaign.id, changeFrequency:'monthly' as const, priority:0.6}]
-  })
-  // Every page in both languages; each entry names its twin so Google pairs them (hreflang).
-  const all = [...staticRoutes, ...projectRoutes, ...articleRoutes, ...serviceRoutes, ...productRoutes, ...courseRoutes, ...clientRoutes, ...campaignRoutes]
-  const urOf = (u: string) => { const p = u.slice(SITE_URL.length) || '/'; return `${SITE_URL}${p === '/' ? '/ur' : `/ur${p}`}` }
-  const { hidden_pages } = await getPresentation()
-  return all.filter(e => pageVisible(new URL(e.url).pathname, hidden_pages)).flatMap((e) => {
-    const languages = { en: e.url, ur: urOf(e.url) }
-    return [{ ...e, alternates: { languages } }, { ...e, url: urOf(e.url), priority: (e.priority ?? 0.5) * 0.8, alternates: { languages } }]
-  })
+  const pages: SitemapPage[] = STATIC_PATHS.map(path => ({path}))
+  for (const [prefix, rows] of [['projects',projects], ['services',services], ['shop',products]] as const) {
+    for (const row of rows) {
+      const slug = sitemapSegment(row.slug)
+      if (slug) pages.push({path: '/' + prefix + '/' + slug})
+    }
+  }
+  for (const row of articles) {
+    const slug = sitemapSegment(row.slug)
+    if (slug) pages.push({path: '/blog/' + slug, urdu: !!(row.title_ur && row.content_ur)})
+  }
+  const courseSlugs = new Map(courses.map(c => [c.id, sitemapSegment(c.slug)]))
+  for (const slug of courseSlugs.values()) if (slug) pages.push({path: '/courses/' + slug})
+  for (const lesson of lessons) {
+    const course = courseSlugs.get(lesson.course_id), slug = sitemapSegment(lesson.slug)
+    if (course && slug) pages.push({path: '/courses/' + course + '/' + slug})
+  }
+  const clientSlugs = new Map(clients.map(c => [c.id, sitemapSegment(c.slug || c.id)]))
+  for (const slug of clientSlugs.values()) if (slug) pages.push({path: '/design/clients/' + slug})
+  for (const campaign of campaigns) {
+    const client = clientSlugs.get(campaign.client_id)
+    if (client) pages.push({path: '/design/clients/' + client + '/campaigns/' + sitemapSegment(campaign.id)})
+  }
+  // No fabricated lastmod dates: these tables do not track the last substantive edit.
+  // Google ignores priority/changefreq; keep the feed focused on canonical URLs.
+  return sitemapEntries(SITE_URL, pages, settings.hidden_pages)
 }
